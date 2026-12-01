@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Descente au centre de la Terre</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f1;--panel:#fff;--ink:#13242d;--mute:#51656f;--line:#c5d3d8;--ok:#1f7a4a;--bad:#b8431f;--c0:#6f8f66;--c1:#d98a2e;--c2:#e5b53a;--c3:#cdbf9a;--on:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10202a;--panel:#18303d;--ink:#e9f0f3;--mute:#9bb2bd;--line:#2c4a5a;--ok:#7fcf9a;--bad:#ff8a6b;--c0:#7e9a74;--c3:#f4ecd8;--on:#10202a}}
+:root[data-theme="dark"]{--bg:#10202a;--panel:#18303d;--ink:#e9f0f3;--mute:#9bb2bd;--line:#2c4a5a;--ok:#7fcf9a;--bad:#ff8a6b;--c0:#7e9a74;--c3:#f4ecd8;--on:#10202a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Literata,Georgia,serif;min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font:700 clamp(26px,5vw,38px)/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0;letter-spacing:.01em}
+.hud{display:flex;gap:18px;align-items:center;color:var(--mute);font-size:15px}
+.lives{display:flex;gap:5px}
+.lives i{width:14px;height:14px;background:var(--c1);display:block;border-radius:2px}
+.lives i.off{background:transparent;border:2px solid var(--line)}
+.game{display:grid;grid-template-columns:64px 1fr;gap:18px}
+.gauge{position:relative;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;min-height:340px;border:1px solid var(--line)}
+.gauge div{display:flex;align-items:flex-end;padding:4px;font:600 12px/1.1 "Barlow Condensed",sans-serif;color:var(--on)}
+.probe{position:absolute;left:-1px;right:-1px;height:4px;background:var(--ink);transition:top .8s ease;top:0}
+.probe::after{content:"";position:absolute;right:-1px;top:-5px;border:7px solid transparent;border-right:0;border-left:10px solid var(--ink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px}
+.where{display:flex;justify-content:space-between;color:var(--mute);font-size:15px;margin-bottom:10px}
+.depth{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--ink)}
+h2{font:600 clamp(20px,3.6vw,25px)/1.3 Literata,Georgia,serif;margin:0 0 16px}
+.opts{display:grid;gap:10px}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{text-align:left;background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:12px 14px}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt:focus-visible,.go:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.fb{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.fb b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
+.go{margin-top:14px;background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:11px 20px;font-weight:600}
+.big{font:700 clamp(40px,10vw,64px)/1 "Barlow Condensed",sans-serif;margin:6px 0}
+ul{padding-left:20px;color:var(--mute)}
+@media (max-width:520px){.game{grid-template-columns:44px 1fr;gap:12px}.card{padding:16px}}
+.tbar{height:6px;border-radius:3px;background:var(--line);margin-bottom:14px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--c1)}
+.tbar i.low{background:var(--bad)}
+.opt b{font:700 20px/1.2 "Barlow Condensed",sans-serif}
+.pic{float:right;width:64px;height:64px;margin:0 0 8px 12px;color:var(--c1)}
+.pic svg{width:100%;height:100%}
+.earth{display:block;margin:0 auto 14px;width:150px;height:150px}
+.joks{display:flex;gap:8px;margin-top:12px}
+.jok{background:transparent;border:1.5px solid var(--line);border-radius:20px;padding:4px 12px;font-size:14px}
+.jok:disabled{opacity:.4;cursor:default}
+.mini{background:transparent;border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px;color:var(--mute)}
+.opts{counter-reset:o}.opt{counter-increment:o}.opt::before{content:counter(o) " ";color:var(--mute);font-weight:600;margin-right:6px}
+.shake{animation:sh .4s}
+@keyframes sh{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.conf{position:fixed;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:9;animation:cf 1s ease-out forwards}
+@keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}
+details{margin-top:10px;color:var(--mute)}details p{margin:8px 0}
+@media (prefers-reduced-motion:reduce){.probe{transition:none}.shake{animation:none}.conf{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Descente au centre de la Terre</h1>
+<div class="hud"><span id="score">Score : 0</span><button class="mini" id="snd">Son : oui</button><span class="lives" id="lives" aria-label="Vies"></span></div></header>
+<div class="game">
+<div class="gauge" id="gauge" aria-hidden="true">
+<div style="flex:3;background:var(--c0)">Croûte</div>
+<div style="flex:5;background:var(--c1)">Manteau</div>
+<div style="flex:2;background:var(--c2)">Noyau ext.</div>
+<div style="flex:2;background:var(--c3)">Graine</div>
+<span class="probe" id="probe"></span></div>
+<main class="card" id="card"></main>
+</div>
+</div>
+<script>
+var LAYERS=["Croûte","Manteau","Noyau externe","Graine"];
+var Q=[
+{l:0,d:5,t:"Minéralogie",q:"Quel minéral est un tectosilicate ?",o:["Le quartz","L’olivine","Le pyroxène","Le mica"],e:"Dans les tectosilicates (quartz, feldspaths), les tétraèdres SiO₄ partagent leurs 4 sommets. L’olivine est un nésosilicate, le pyroxène un inosilicate, le mica un phyllosilicate."},
+{l:0,d:20,t:"Magmatisme",q:"Quelle roche plutonique a la même composition chimique que le basalte ?",o:["Le gabbro","Le granite","La rhyolite","La péridotite"],e:"Le gabbro (grenu, refroidissement lent en profondeur) et le basalte (microlitique, refroidissement rapide) ont la même composition. Le granite correspond à la rhyolite."},
+{l:0,d:35,t:"Machine Terre",q:"Quelle discontinuité sépare la croûte du manteau ?",o:["Le Moho","La discontinuité de Gutenberg","La discontinuité de Lehmann","La discontinuité de Conrad"],e:"Le Moho se repère par une brusque hausse de la vitesse des ondes P. Gutenberg sépare le manteau du noyau externe, Lehmann le noyau externe de la graine."},
+{l:1,d:120,t:"Isostasie",q:"Dans le modèle d’Airy, comment est compensé un relief élevé ?",o:["Par une racine crustale plus profonde, à densité constante","Par une croûte moins dense, à épaisseur constante","Par une lithosphère plus froide","Par un noyau plus dense"],e:"Airy : densité constante, épaisseur variable (image de l’iceberg). Pratt : profondeur de compensation constante, densité variable."},
+{l:1,d:410,t:"Isostasie",q:"Quel phénomène illustre un ajustement isostatique actuel ?",o:["Le rebond post-glaciaire de la Scandinavie","L’ouverture de l’Atlantique","Le volcanisme de point chaud à Hawaï","Les séismes de subduction"],e:"Depuis la fonte de la calotte glaciaire, la lithosphère allégée remonte d’environ 1 cm par an dans le golfe de Botnie, car le manteau visqueux reflue."},
+{l:1,d:670,t:"Gravimétrie",q:"Que traduit une anomalie de Bouguer fortement négative sous une chaîne de montagnes ?",o:["Un déficit de masse dû à une racine crustale peu dense","Un excès de masse en profondeur","Une erreur de mesure du gravimètre","Un noyau plus épais"],e:"La racine crustale (ρ ≈ 2,7) remplace du manteau plus dense (ρ ≈ 3,3) : il manque de la masse, donc l’anomalie est négative. C’est un argument pour la compensation isostatique."},
+{l:1,d:1500,t:"Physique",q:"Pourquoi la pesanteur g est-elle plus forte aux pôles qu’à l’équateur ?",o:["Rotation de la Terre et aplatissement polaire","La Terre est plus dense aux pôles","Le champ magnétique y est plus intense","L’attraction de la Lune"],e:"À l’équateur, la force centrifuge réduit g et le rayon est plus grand d’environ 21 km. g vaut environ 9,78 m/s² à l’équateur contre 9,83 m/s² aux pôles."},
+{l:1,d:2900,t:"Magmatisme",q:"Comment se forme le magma basaltique sous une dorsale océanique ?",o:["Fusion partielle de la péridotite par décompression adiabatique","Fusion totale du manteau chauffé par le noyau","Hydratation du manteau par la plaque plongeante","Fusion de la croûte continentale"],e:"Le manteau qui remonte se décomprime sans perdre de chaleur, recoupe son solidus et fond partiellement (environ 10 %). L’hydratation explique plutôt le magmatisme de subduction."},
+{l:2,d:3800,t:"Sismologie",q:"Pourquoi les ondes S ne traversent-elles pas le noyau externe ?",o:["Il est liquide","Il est trop chaud","Il est trop dense","Il est gazeux"],e:"Les ondes S sont des ondes de cisaillement et ne se propagent pas dans un liquide, dont la rigidité est nulle. Leur disparition à 2900 km prouve que le noyau externe est liquide."},
+{l:2,d:4600,t:"Sismologie",q:"Quelle onde sismique arrive en premier au sismographe ?",o:["L’onde P","L’onde S","Les ondes de Love","Les ondes de Rayleigh"],e:"Les ondes P (primaires) sont des ondes de compression, plus rapides que les ondes S. Le décalage P–S permet d’estimer la distance à l’épicentre."},
+{l:3,d:5150,t:"Machine Terre",q:"Pourquoi la graine est-elle solide malgré une température d’environ 5000 °C ?",o:["La pression y est énorme et élève le point de fusion du fer","Elle est constituée de roches silicatées","Elle est refroidie par le manteau","Elle ne contient aucun métal"],e:"Le noyau est un alliage fer-nickel. À cette profondeur, la pression extrême élève tellement le point de fusion que la graine cristallise. Les ondes P y sont plus rapides."},
+{l:3,d:6371,t:"Cosmos",q:"Sur quels objets s’appuie-t-on pour dater la formation du système solaire (4,56 Ga) ?",o:["Les météorites (chondrites)","Les granites les plus anciens","Les basaltes océaniques","Les roches lunaires récentes"],e:"Les chondrites, matière primitive non différenciée, sont datées à 4,56 Ga par radiochronologie. La croûte primitive de la Terre a disparu avec la tectonique et l’érosion."}
+];
+var st={},card=document.getElementById("card");
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function hud(){document.getElementById("score").textContent="Score : "+st.score;
+var h="";for(var i=0;i<3;i++)h+='<i class="'+(i<st.lives?"":"off")+'"></i>';document.getElementById("lives").innerHTML=h}
+function probe(p){var g=document.getElementById("gauge");document.getElementById("probe").style.top=Math.min(p,1)*(g.clientHeight-4)+"px"}
+function start(){st={i:0,lives:3,score:0,streak:0,miss:[]};hud();probe(0);card.innerHTML='<div class="where"><span>Sonde prête</span><span class="depth">0 km</span></div><h2>Descends jusqu’au centre de la Terre.</h2><p>12 questions de L1 SVT, de la croûte à la graine. Une bonne réponse rapporte 10 points, plus 5 par réponse juste d’affilée. Chaque erreur coûte une des 3 vies de la sonde.</p><button class="go" id="b">Lancer la descente</button>';document.getElementById("b").onclick=ask}
+function ask(){var q=Q[st.i];var opts=shuffle(q.o);
+var h='<div class="where"><span>'+LAYERS[q.l]+' · '+q.t+'</span><span class="depth">'+q.d.toLocaleString("fr-FR")+' km</span></div><h2>'+q.q+'</h2><div class="opts">';
+opts.forEach(function(o){h+='<button class="opt">'+o+'</button>'});
+card.innerHTML=h+'</div><div id="fb"></div>';
+var bs=card.querySelectorAll(".opt");
+bs.forEach(function(b){b.onclick=function(){answer(b,bs,q)}});
+probe(st.i/Q.length)}
+function answer(b,bs,q){var good=b.textContent===q.o[0];
+bs.forEach(function(x){x.disabled=true;if(x.textContent===q.o[0])x.classList.add("ok")});
+if(good){st.streak++;st.score+=10+(st.streak>1?5*(st.streak-1):0)}else{b.classList.add("bad");st.lives--;st.streak=0;st.miss.push(q.t)}
+hud();probe((st.i+1)/Q.length);
+var over=st.lives<=0,last=st.i===Q.length-1;
+document.getElementById("fb").innerHTML='<div class="fb"><b>'+(good?"Bonne réponse.":"Pas tout à fait.")+'</b><p>'+q.e+'</p><button class="go" id="n">'+(over||last?"Voir le bilan":"Descendre")+'</button></div>';
+var n=document.getElementById("n");n.focus();
+n.onclick=function(){st.i++;if(over||last)end(over);else ask()}}
+function end(lost){var depth=Q[Math.min(st.i,Q.length)-1].d;var won=!lost&&st.i>=Q.length;
+var m="";if(st.miss.length){var u=st.miss.filter(function(x,i){return st.miss.indexOf(x)===i});m='<p>À revoir :</p><ul>'+u.map(function(x){return"<li>"+x+"</li>"}).join("")+'</ul>'}
+card.innerHTML='<div class="where"><span>'+(won?"Centre atteint":"Sonde perdue")+'</span><span class="depth">'+depth.toLocaleString("fr-FR")+' km</span></div><div class="big">'+st.score+' points</div><p>'+(won?"Tu as atteint le centre de la Terre avec "+st.lives+" vie"+(st.lives>1?"s":"")+" restante"+(st.lives>1?"s":"")+".":"Ta sonde s’est arrêtée à "+depth.toLocaleString("fr-FR")+" km de profondeur.")+'</p>'+m+'<button class="go" id="r">Rejouer</button>';
+document.getElementById("r").onclick=start}
+start();
+Q=Q.concat([
+{l:0,h:1,t:"Minéralogie",q:"Quelle propriété distingue la calcite du quartz sur le terrain ?",o:["Elle fait effervescence avec l’acide chlorhydrique dilué","Elle raye le verre","Elle est toujours incolore","Elle est magnétique"],e:"La calcite (CaCO₃, dureté 3) réagit à HCl dilué en dégageant du CO₂ et ne raye pas le verre. Le quartz (dureté 7) raye le verre et ne réagit pas à l’acide."},
+{l:0,h:1,t:"Magmatisme",q:"Quelle texture traduit un refroidissement très rapide d’une lave ?",o:["Vitreuse","Grenue","Pegmatitique","Équante à gros cristaux"],e:"Un refroidissement brutal empêche la cristallisation : la roche est un verre (obsidienne). Une texture grenue ou pegmatitique indique au contraire un refroidissement lent en profondeur."},
+{l:0,h:1,t:"Machine Terre",q:"Quelle est l’épaisseur moyenne de la croûte continentale ?",o:["Environ 30 à 35 km","Environ 7 km","Environ 100 km","Environ 700 km"],e:"La croûte continentale mesure en moyenne 30 à 35 km (jusqu’à 70 km sous les chaînes). La croûte océanique fait environ 7 km, et la lithosphère environ 100 km."},
+{l:1,h:1,t:"Isostasie",q:"Pourquoi la profondeur des océans augmente-t-elle avec l’âge de la lithosphère ?",o:["Elle se refroidit, devient plus dense et s’enfonce","Elle s’échauffe et se dilate","Sa croûte s’épaissit fortement","Elle est alourdie par les sédiments uniquement"],e:"En s’éloignant de la dorsale, la lithosphère se refroidit et s’épaissit en manteau lithosphérique dense : elle s’enfonce pour retrouver l’équilibre isostatique."},
+{l:1,h:1,t:"Isostasie",q:"Un iceberg de densité 0,9 flotte sur de l’eau de densité 1,0. Quelle fraction de son volume émerge ?",o:["10 %","50 %","90 %","1 %"],e:"À l’équilibre d’Archimède, la fraction immergée vaut le rapport des densités, soit 90 %. Il émerge donc 10 %. C’est l’analogie de la racine crustale du modèle d’Airy."},
+{l:1,h:1,t:"Gravimétrie",q:"À quoi sert la correction à l’air libre en gravimétrie ?",o:["Tenir compte de l’altitude de la station, qui fait diminuer g","Retirer l’attraction de la tranche de roche sous la station","Corriger l’effet de la latitude","Corriger les marées terrestres"],e:"L’air libre compense la baisse de g avec l’altitude (environ 0,3 mGal par mètre). La correction de Bouguer, elle, retire l’attraction de la tranche de roche entre la station et le niveau de référence."},
+{l:1,h:1,t:"Physique",q:"Quelle est la principale source de la chaleur interne de la Terre ?",o:["La désintégration d’éléments radioactifs (U, Th, K) et la chaleur d’accrétion","Le rayonnement solaire","Les seuls frottements des marées","Des réactions de fusion nucléaire"],e:"La chaleur interne vient de la radioactivité (uranium, thorium, potassium 40) et de la chaleur résiduelle de l’accrétion et de la différenciation. Le Soleil n’agit qu’en surface."},
+{l:1,h:1,t:"Magmatisme",q:"Dans quel contexte géodynamique produit-on surtout des andésites ?",o:["Les zones de subduction","Les dorsales océaniques","Les points chauds océaniques","Les plateformes continentales stables"],e:"Le magmatisme calco-alcalin des zones de subduction (andésites, granodiorites) naît de la fusion du manteau hydraté par la plaque plongeante. Dorsales et points chauds donnent surtout des basaltes."},
+{l:2,h:1,t:"Sismologie",q:"Comment explique-t-on la zone d’ombre des ondes P entre 103° et 142° ?",o:["Elles sont déviées en entrant dans le noyau, où leur vitesse chute","Elles sont arrêtées par le noyau","Aucun séisme n’y est enregistré","Elles sont absorbées par les océans"],e:"À la discontinuité de Gutenberg, la vitesse des ondes P chute et elles sont réfractées vers l’intérieur, ce qui crée une zone d’ombre à la surface."},
+{l:2,h:1,t:"Sismologie",q:"Comment localise-t-on un épicentre ?",o:["Par triangulation d’au moins trois stations, grâce au décalage S–P","Avec une seule station et l’amplitude du signal","Avec les seules ondes de surface","Avec un gravimètre"],e:"Le décalage S–P donne la distance à chaque station. Trois cercles de rayons connus se croisent à l’épicentre."},
+{l:3,h:1,t:"Machine Terre",q:"Quelle composition est admise pour le noyau terrestre ?",o:["Un alliage fer-nickel avec des éléments légers (S, O, Si)","Des silicates de magnésium","De l’eau et de la glace","Du carbone pur"],e:"Les météorites de fer et la densité du noyau indiquent du fer et du nickel. Un déficit de densité suggère aussi des éléments légers (soufre, oxygène, silicium)."},
+{l:3,h:1,t:"Cosmos",q:"Quelle hypothèse explique le mieux la formation de la Lune ?",o:["Un impact géant entre la proto-Terre et un corps de la taille de Mars","La capture d’un astéroïde","La condensation d’un anneau de glace","Une fission de la Terre due à sa rotation"],e:"Un corps appelé Théia aurait percuté la proto-Terre : les débris se seraient rassemblés en orbite. Cela explique le manque de fer de la Lune et la composition isotopique voisine de celle du manteau terrestre."}
+]);
+Q=[
+{l:0,t:"Cours 3",q:"Qu’est-ce qu’un bouclier continental ?",o:["Une vaste région plate de vieilles roches déformées (Archéen, Protérozoïque)","Une chaîne de montagnes jeune","Une plaine sédimentaire récente","Un volcan en forme de dôme"],e:"Les boucliers, stables et de faible relief, forment l’ossature des continents (ex : bouclier canadien)."},
+{l:0,h:1,t:"Cours 3",q:"Qu’est-ce qu’une plate-forme stable ?",o:["Un bouclier recouvert de sédiments paléozoïques peu déformés","Une zone de rift en extension","Une chaîne de montagnes récente","Un plateau océanique"],e:"Une plate-forme stable est un bouclier couvert de séries sédimentaires (600 à 200 Ma) sans déformation importante."},
+{l:0,t:"Cours 3",q:"Quelle part de la surface terrestre les océans couvrent-ils ?",o:["Environ 71 %","Environ 50 %","Environ 29 %","Environ 90 %"],e:"Océans : 71 %, continents : 29 %, et 65 % des terres émergées sont dans l’hémisphère Nord."},
+{l:0,t:"Cours 3",q:"Quelle est la profondeur approximative de la fosse des Mariannes ?",o:["Environ 11 000 m","Environ 6 000 m","Environ 4 000 m","Environ 3 800 m"],e:"C’est le point le plus bas (environ -11 000 m). La profondeur moyenne des océans est de 3 800 m."},
+{l:0,h:1,t:"Cours 4",q:"Quels sont les deux éléments chimiques les plus abondants de la croûte terrestre ?",o:["L’oxygène et le silicium","Le fer et le magnésium","Le carbone et l’hydrogène","L’aluminium et le calcium"],e:"O et Si dominent, d’où l’importance des silicates dans les roches."},
+{l:0,t:"Cours 4",q:"Quelle est la brique élémentaire de tous les silicates ?",o:["Le tétraèdre SiO₄","L’octaèdre MgO₆","Le cube NaCl","L’hexagone de carbone"],e:"Un atome de silicium lié à 4 oxygènes (liaison covalente) : les tétraèdres s’assemblent de différentes façons."},
+{l:0,t:"Cours 4",q:"Que traduit la texture grenue d’un granite ?",o:["Un refroidissement lent du magma en profondeur","Un refroidissement très rapide en surface","Une origine sédimentaire","Une absence totale de cristaux"],e:"Grenue : tous les grains sont visibles, signe d’un refroidissement lent. Vitreuse (obsidienne) = refroidissement brutal."},
+{l:0,h:1,t:"Cours 4",q:"Quel minéral cristallise à haute température dans un magma peu différencié ?",o:["L’olivine","Le quartz","Le feldspath potassique","La muscovite"],e:"Série de Bowen : l’olivine cristallise tôt (magma riche en Fe/Mg), le quartz beaucoup plus tard (magma riche en Si)."},
+{l:0,h:1,t:"Cours 4",q:"Quelle caractéristique est requise pour qu’un solide soit un minéral ?",o:["Une structure atomique ordonnée","Une structure amorphe","Être fabriqué en laboratoire","Être liquide à température ambiante"],e:"Un minéral est un solide naturel, homogène, de composition chimique définie et à structure atomique ordonnée."},
+{l:1,t:"Cours 3",q:"Quelle est la différence entre pesanteur et gravité ?",o:["La pesanteur = gravité + composante centrifuge due à la rotation","La pesanteur est l’attraction de la Lune","La gravité inclut la force centrifuge, pas la pesanteur","Il n’y a aucune différence"],e:"La composante radiale de la force centrifuge est faible (0,3 % de la gravité), nulle aux pôles et maximale à l’équateur."},
+{l:1,t:"Cours 3",q:"Que définit le géoïde ?",o:["Une surface équipotentielle de gravité, proche du niveau moyen des océans au repos","Un ellipsoïde parfait calculé mathématiquement","La surface topographique réelle","La limite croûte-manteau"],e:"Le géoïde se mesure ; il diffère de l’ellipsoïde de référence car les masses ne sont pas réparties de façon homogène."},
+{l:1,h:1,t:"Cours 3",q:"De quelles corrections se compose la correction de Bouguer ?",o:["Altitude (air libre), plateau et topographique","Latitude, marée et température","Rotation, densité du manteau et altitude","Uniquement la latitude"],e:"On corrige gM avant de la comparer à gTh : altitude, densité des matériaux (≈ 2,67) et irrégularités du relief."},
+{l:1,t:"Cours 3",q:"Quel signe a généralement l’anomalie de Bouguer au-dessus des océans ?",o:["Positive","Négative","Toujours nulle","Alternativement positive et négative"],e:"Gravité mesurée supérieure à la théorique : un excès de masse (manteau dense proche de la surface) compense la dépression."},
+{l:1,h:1,t:"Cours 3",q:"Dans le modèle d’Airy, comment est la croûte ?",o:["De densité constante (2,67) et d’épaisseur variable","De densité variable et d’épaisseur constante","Entièrement liquide","Plus dense que le manteau"],e:"Airy : racines de croûte légère sous les montagnes. Pratt : colonnes de densités différentes jusqu’à une surface de compensation."},
+{l:1,h:1,t:"Cours 3",q:"Quel modèle d’isostasie décrit bien les masses sous les dorsales océaniques ?",o:["Le modèle de Pratt","Le modèle d’Airy","Le modèle de Wegener","Le modèle de Hubble"],e:"Sous la dorsale, le manteau chaud est moins dense que le manteau froid plus loin : la densité varie, comme dans Pratt."},
+{l:1,t:"Cours 3",q:"Pourquoi la Scandinavie se soulève-t-elle actuellement ?",o:["La lithosphère remonte après la fonte de la calotte glaciaire","Elle est en collision avec l’Atlantique","Un point chaud la pousse","L’érosion l’alourdit"],e:"Une calotte de plus de 2 500 m a enfoncé la lithosphère ; depuis la fonte, elle rebondit d’environ 9 mm par an."},
+{l:1,t:"Cours 6",q:"Quel moteur Wegener proposait-il pour la dérive des continents ?",o:["Les forces de marée dues à la rotation de la Terre","La convection du manteau","L’expansion de la Terre","La subduction"],e:"Ce moteur, jugé faux par Jeffreys, a fait rejeter la théorie jusqu’aux années 1960. La Pangée a pourtant bien existé."},
+{l:1,t:"Cours 6",q:"Quelle est la plus grande plaque lithosphérique ?",o:["La plaque Pacifique","La plaque eurasienne","La plaque africaine","La plaque antarctique"],e:"La plaque Pacifique ne contient que de la croûte océanique. Une plaque n’est ni un continent ni un océan."},
+{l:1,h:1,t:"Cours 6",q:"Que se passe-t-il le long d’une faille transformante ?",o:["Les plaques coulissent horizontalement, sans création ni destruction","De la croûte océanique est créée","Une plaque plonge sous l’autre","Deux continents entrent en collision"],e:"Elle relie deux segments de dorsale (ex : San Andreas) et s’accompagne d’une forte sismicité."},
+{l:1,h:1,t:"Cours 7",q:"Laquelle de ces dorsales est une dorsale rapide ?",o:["La dorsale Est-Pacifique","La dorsale médio-Atlantique","La dorsale de Reykjanes","La dorsale sud-ouest indienne"],e:"Dorsale rapide (> 10 cm/an) : dôme aplati, pas de rift, forte production magmatique. Les dorsales lentes (< 5 cm/an) ont un rift central."},
+{l:1,t:"Cours 6",q:"Quel est l’âge maximal des fonds océaniques actuels ?",o:["Environ 200 Ma","Environ 20 Ma","Environ 2 Ga","Environ 4 Ga"],e:"La croûte océanique est toujours jeune car elle est recyclée par subduction."},
+{l:1,t:"Cours 6",q:"Comment sont disposées les anomalies magnétiques de part et d’autre d’une dorsale ?",o:["Symétriquement par rapport à l’axe","Au hasard","Uniquement d’un côté","Perpendiculairement à l’axe"],e:"C’est le « tapis déroulant » des fonds océaniques : chaque côté enregistre la polarité du champ à sa formation."},
+{l:1,h:1,t:"Cours 6",q:"Qu’est-ce qu’un point chaud ?",o:["Un panache chaud profond et fixe, qui laisse un alignement de volcans sur la plaque mobile","Une zone de subduction très active","Une faille transformante volcanique","Un réservoir magmatique sous une dorsale"],e:"Ex : chaînes Empereur-Hawaï. Le point chaud sert de repère fixe pour décrire un mouvement absolu des plaques."},
+{l:2,t:"Cours 5",q:"Quelles ondes sismiques sont des ondes de volume ?",o:["Les ondes P et S","Les ondes de Love et de Rayleigh","Les ondes L uniquement","Aucune"],e:"P (compression) et S (cisaillement) traversent le globe. Les ondes L sont de surface. Vp ≈ 1,7 Vs."},
+{l:2,h:1,t:"Cours 5",q:"Qu’est-ce qu’un hodographe ?",o:["Un graphique des temps d’arrivée des ondes en fonction de la distance à la source","Un instrument qui mesure la magnitude","Une carte des séismes mondiaux","Un schéma de la structure du noyau"],e:"Les courbes P et S s’incurvent car la vitesse augmente avec la profondeur : la Terre n’est pas homogène."},
+{l:2,t:"Cours 5",q:"Que mesure la magnitude de Richter ?",o:["Le logarithme de l’amplitude maximale enregistrée, liée à l’énergie libérée","Les dégâts causés en surface","La profondeur du foyer","La durée des secousses"],e:"ML = log₁₀(A/A₀), échelle ouverte, sans unité. Record : 9,5 (Chili, 1960)."},
+{l:2,h:1,t:"Cours 5",q:"Que matérialise le plan de Wadati-Benioff ?",o:["La plaque plongeante d’une zone de subduction","La limite croûte-manteau","Une dorsale océanique","Le noyau externe"],e:"Les foyers s’alignent du plus superficiel au plus profond (300 à 700 km) le long de la plaque qui plonge."},
+{l:2,h:1,t:"Cours 5",q:"Que caractérise la LVZ située vers 100 km de profondeur ?",o:["Un léger ralentissement des ondes P et S (asthénosphère)","Une zone totalement liquide","Le passage manteau-noyau","Une accélération brutale des ondes"],e:"La LVZ sépare la lithosphère rigide de la mésosphère ; elle n’est pas fondue."},
+{l:2,t:"Cours 5",q:"Où le Moho est-il le plus profond ?",o:["Sous les chaînes de montagnes (jusqu’à 70 km)","Sous les océans (70 km)","Sous les dorsales","Sous les plaines abyssales"],e:"Le Moho (Mohorovičić, 1909) ne dépasse guère 10 km sous les croûtes océaniques."},
+{l:3,t:"Cours 1",q:"Que dit la loi de Hubble ?",o:["Les galaxies s’éloignent d’autant plus vite qu’elles sont lointaines (v = H·d)","Les galaxies se rapprochent","Toutes les galaxies ont la même vitesse","La lumière ralentit avec la distance"],e:"Mesurée par effet Doppler, elle donne un âge de l’Univers d’environ 13,8 Ga (1/H)."},
+{l:3,h:1,t:"Cours 1",q:"Quand le fond diffus cosmologique est-il apparu ?",o:["Environ 380 000 ans après le Big Bang","3 minutes après le Big Bang","1 milliard d’années après","10⁻³² s après"],e:"Vers 4000 K, les électrons s’associent aux noyaux : l’Univers devient transparent. C’est la première lumière émise (rayonnement fossile)."},
+{l:3,t:"Cours 1",q:"Quels éléments se forment pendant la nucléosynthèse primordiale ?",o:["H, deutérium, hélium et lithium 7","Carbone, oxygène et fer","Uranium et or","Silicium et magnésium"],e:"Entre 10⁻⁶ s et 3 min, des noyaux légers (1 à 4 nucléons) se forment. Les autres naissent dans les étoiles."},
+{l:3,h:1,t:"Cours 1",q:"Où se forment les éléments plus lourds que le fer, comme l’uranium ?",o:["Dans les supernovæ, par capture de neutrons","Dans le Big Bang","Dans le noyau du Soleil","Par spallation dans le milieu interstellaire"],e:"Le Soleil, étoile de 2ᵉ génération, s’est formé à partir de restes de supernovæ. La spallation produit Li, Be et B."},
+{l:3,t:"Cours 2",q:"Pourquoi les planètes proches du Soleil sont-elles rocheuses ?",o:["Elles se forment à partir de planétésimaux riches en composés réfractaires","Elles sont formées de glaces","Le vent solaire les a creusées","Elles sont plus jeunes"],e:"Les volatils sont repoussés vers la périphérie du disque : loin du Soleil, les planètes sont riches en gaz et en glaces."},
+{l:3,h:1,t:"Cours 6",q:"Quelle est l’origine du champ magnétique terrestre ?",o:["La convection du noyau externe liquide (effet dynamo)","La graine solide uniquement","Le vent solaire","Les roches aimantées de la croûte"],e:"Le champ est assimilé à un dipôle incliné d’environ 11° sur l’axe de rotation."}
+];
+var DEPTHS=[5,20,35,120,410,670,1500,2900,3800,4600,5150,6371],NL=[3,5,2,2],tm=null,G=[];
+var MODES={n:{name:"Exploration",t:30,v:3,x:1},h:{name:"Difficile",t:15,v:2,x:2}};
+function draw(hard){var out=[];NL.forEach(function(c,l){var p=shuffle(Q.filter(function(q){return q.l===l&&(!hard||q.h)}));out=out.concat(p.slice(0,c))});return out}
+function hud(){document.getElementById("score").textContent="Score : "+st.score;
+var h="";for(var i=0;i<(st.max||0);i++)h+='<i class="'+(i<st.lives?"":"off")+'"></i>';document.getElementById("lives").innerHTML=h}
+function start(){clearInterval(tm);st={i:0,lives:0,max:0,score:0,streak:0,miss:[],m:"n"};hud();probe(0);
+card.innerHTML='<div class="where"><span>Sonde prête</span><span class="depth">0 km</span></div><h2>Choisis ton mode de descente.</h2><div class="opts"><button class="opt" data-m="n"><b>Exploration</b><br>12 questions tirées au hasard parmi 36, 30 s par question, 3 vies.</button><button class="opt" data-m="h"><b>Difficile</b><br>12 questions plus pointues, 15 s par question, 2 vies, points doublés.</button></div><p>Chaque bonne réponse rapporte 10 points, plus 5 par réponse juste d’affilée. Le temps écoulé compte comme une erreur.</p>';
+card.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){st.m=b.dataset.m;G=draw(st.m==="h");st.lives=st.max=MODES[st.m].v;hud();ask()}})}
+function ask(){var q=G[st.i],md=MODES[st.m],opts=shuffle(q.o);
+var h='<div class="tbar"><i id="tb"></i></div><div class="where"><span>'+LAYERS[q.l]+' · '+q.t+'</span><span class="depth">'+DEPTHS[st.i].toLocaleString("fr-FR")+' km · <span id="tt">'+md.t+'</span> s</span></div><h2>'+q.q+'</h2><div class="opts">';
+opts.forEach(function(o){h+='<button class="opt">'+o+'</button>'});
+card.innerHTML=h+'</div><div id="fb"></div>';
+var bs=card.querySelectorAll(".opt");bs.forEach(function(b){b.onclick=function(){answer(b,bs,q)}});
+probe(st.i/G.length);
+var t0=Date.now(),tot=md.t*1000;clearInterval(tm);
+tm=setInterval(function(){var r=Math.max(0,tot-(Date.now()-t0)),tb=document.getElementById("tb");
+if(tb){tb.style.width=r/tot*100+"%";tb.className=r<tot*.3?"low":""}document.getElementById("tt").textContent=Math.ceil(r/1000);
+if(r<=0){clearInterval(tm);answer(null,bs,q,true)}},100)}
+function answer(b,bs,q,to){clearInterval(tm);var good=!to&&b.textContent===q.o[0];
+bs.forEach(function(x){x.disabled=true;if(x.textContent===q.o[0])x.classList.add("ok")});
+if(good){st.streak++;st.score+=MODES[st.m].x*(10+5*(st.streak-1))}else{if(b)b.classList.add("bad");st.lives--;st.streak=0;st.miss.push(q.t)}
+hud();probe((st.i+1)/G.length);
+var over=st.lives<=0,last=st.i===G.length-1;
+document.getElementById("fb").innerHTML='<div class="fb"><b>'+(good?"Bonne réponse.":to?"Temps écoulé.":"Pas tout à fait.")+'</b><p>'+q.e+'</p><button class="go" id="n">'+(over||last?"Voir le bilan":"Descendre")+'</button></div>';
+var n=document.getElementById("n");n.focus();n.onclick=function(){st.i++;if(over||last)end(over);else ask()}}
+function end(lost){var depth=DEPTHS[Math.min(st.i,G.length)-1],won=!lost&&st.i>=G.length,md=MODES[st.m],m="";
+if(st.miss.length){var u=st.miss.filter(function(x,i){return st.miss.indexOf(x)===i});m='<p>À revoir :</p><ul>'+u.map(function(x){return"<li>"+x+"</li>"}).join("")+'</ul>'}
+card.innerHTML='<div class="where"><span>'+(won?"Centre atteint":"Sonde perdue")+' · '+md.name+'</span><span class="depth">'+depth.toLocaleString("fr-FR")+' km</span></div><div class="big">'+st.score+' points</div><p>'+(won?"Tu as atteint le centre de la Terre.":"Ta sonde s’est arrêtée à "+depth.toLocaleString("fr-FR")+" km de profondeur.")+'</p>'+m+'<button class="go" id="r">Rejouer</button>';
+document.getElementById("r").onclick=start}
+window.addEventListener("resize",function(){probe(Math.min(st.i,12)/12)});
+var PIC={"Cours 1":'<circle cx="32" cy="32" r="4" fill="currentColor"/><path d="M32 32c10-14 26-6 24 8M32 32c-10 14-26 6-24-8M32 32c14 10 6 26-8 24M32 32c-14-10-6-26 8-24"/>',"Cours 2":'<circle cx="20" cy="32" r="9" fill="currentColor"/><ellipse cx="32" cy="32" rx="26" ry="14"/><circle cx="54" cy="34" r="4" fill="currentColor"/>',"Cours 3":'<ellipse cx="32" cy="32" rx="26" ry="22"/><path d="M8 32q6-6 12 0t12 0 12 0 12 0"/>',"Cours 4":'<path d="M32 6l22 13v26L32 58 10 45V19z"/><path d="M32 6v52M10 19l44 26M54 19L10 45"/>',"Cours 5":'<path d="M4 32h14l4-18 6 36 6-30 4 12h22"/>',"Cours 6":'<path d="M4 42h22v8H4zM38 42h22v8H38z"/><path d="M26 30l-8-6M38 30l8-6M32 36V16"/>',"Cours 7":'<path d="M6 54l20-26 6 6 6-6 20 26z"/><path d="M32 34V12M26 18l6-6 6 6"/>'};
+var EARTH='<svg class="earth" viewBox="0 0 150 150" role="img" aria-label="Coupe de la Terre"><circle cx="75" cy="75" r="72" fill="var(--c0)"/><circle cx="75" cy="75" r="66" fill="var(--c1)"/><circle cx="75" cy="75" r="38" fill="var(--c2)"/><circle cx="75" cy="75" r="16" fill="var(--c3)"/></svg>';
+var AC=null,sndOn=true;
+function beep(f,d){if(!sndOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function conf(){var cs=["var(--c0)","var(--c1)","var(--c2)","var(--ok)"];for(var i=0;i<18;i++){var d=document.createElement("i");d.className="conf";d.style.cssText="left:"+innerWidth/2+"px;top:"+innerHeight/3+"px;background:"+cs[i%4]+";--dx:"+(Math.random()-.5)*420+"px;--dy:"+Math.random()*320+"px";document.body.appendChild(d);setTimeout(function(e){return function(){e.remove()}}(d),1000)}}
+function tstart(ms,bs,q){clearInterval(tm);var t0=Date.now();tm=setInterval(function(){var r=Math.max(0,ms-(Date.now()-t0)),tb=document.getElementById("tb"),tt=document.getElementById("tt");if(tb){tb.style.width=r/ms*100+"%";tb.className=r<ms*.3?"low":""}if(tt)tt.textContent=Math.ceil(r/1000);if(r<=0){clearInterval(tm);answer(null,bs,q,true)}},100)}
+var _hud=hud;hud=function(){_hud();var s=document.getElementById("score");if(st.streak>1)s.textContent+=" · Série "+st.streak};
+var _start=start;start=function(){_start();card.insertAdjacentHTML("afterbegin",EARTH)};
+var _ask=ask;ask=function(){if(st.i===0){st.j={f:1,t:1};st.mq=[]}_ask();var q=G[st.i],bs=card.querySelectorAll(".opt");
+card.querySelector("h2").insertAdjacentHTML("beforebegin",'<div class="pic" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'+(PIC[q.t]||"")+'</svg></div>');
+document.getElementById("fb").insertAdjacentHTML("beforebegin",'<div class="joks"><button class="jok" id="j1">50/50</button><button class="jok" id="j2">+10 s</button></div>');
+var j1=document.getElementById("j1"),j2=document.getElementById("j2");j1.disabled=!st.j.f;j2.disabled=!st.j.t;
+j1.onclick=function(){st.j.f=0;j1.disabled=true;shuffle([].filter.call(bs,function(x){return x.textContent!==q.o[0]})).slice(0,2).forEach(function(x){x.disabled=true;x.style.opacity=.3})};
+j2.onclick=function(){st.j.t=0;j2.disabled=true;tstart((parseInt(document.getElementById("tt").textContent,10)+10)*1000,bs,q)}};
+var _ans=answer;answer=function(b,bs,q,to){_ans(b,bs,q,to);var good=!to&&b&&b.classList.contains("ok");
+if(good){conf();beep(660,.1);setTimeout(function(){beep(880,.15)},110)}else{st.mq.push(q);card.classList.add("shake");setTimeout(function(){card.classList.remove("shake")},450);beep(180,.3)}
+["j1","j2"].forEach(function(i){var e=document.getElementById(i);if(e)e.disabled=true})};
+var _end=end;end=function(lost){_end(lost);var rec=0;try{rec=+localStorage.getItem("fut_rec")||0;if(st.score>rec){rec=st.score;localStorage.setItem("fut_rec",rec)}}catch(e){}
+var h='<p>Record sur cet appareil : '+rec+' points</p>';
+if(st.mq&&st.mq.length)h+='<details><summary>Revoir mes erreurs ('+st.mq.length+')</summary>'+st.mq.map(function(q){return'<p><b>'+q.q+'</b><br>'+q.o[0]+' — '+q.e+'</p>'}).join("")+'</details>';
+document.getElementById("r").insertAdjacentHTML("beforebegin",h)};
+document.getElementById("snd").onclick=function(){sndOn=!sndOn;this.textContent="Son : "+(sndOn?"oui":"non")};
+document.addEventListener("keydown",function(e){var n=+e.key;if(n>=1&&n<=4){var o=card.querySelectorAll(".opt");if(o[n-1]&&!o[n-1].disabled)o[n-1].click()}});
+start();
+</script>
+</body>
+</html>
